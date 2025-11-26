@@ -1,0 +1,5 @@
+/* hello_world.idl */
+
+struct HelloWorld {
+    string<256> msg;
+};
