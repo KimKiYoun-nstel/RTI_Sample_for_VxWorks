@@ -29,13 +29,20 @@ else
   CXXFLAGS += -g -O0
 endif
 
+# Modern C++ (cpp2) 사용 - 필요한 라이브러리만 명시적으로 링크
+RTI_LIBS := \
+    $(RTI_VX_LIB_DIR)/libnddscpp2$(RTI_LIB_SUFFIX).a \
+    $(RTI_VX_LIB_DIR)/librticonnextmsgcpp2$(RTI_LIB_SUFFIX).a \
+    $(RTI_VX_LIB_DIR)/libnddsc$(RTI_LIB_SUFFIX).a \
+    $(RTI_VX_LIB_DIR)/libnddscore$(RTI_LIB_SUFFIX).a
+
 # VxWorks 툴체인 (wrenv가 PATH에 넣어주는 wr-c++)
 CXX = wr-c++
 
 GEN_DIR := generated
 SRC_DIR := src
 LDFLAGS += -rtp -static
-CXXFLAGS += -std=c++14 \
+CXXFLAGS += -std=c++11 \
             -I$(NDDSHOME_CTL)/include \
             -I$(NDDSHOME_CTL)/include/ndds \
             -I$(NDDSHOME_CTL)/include/ndds/hpp \
@@ -43,9 +50,6 @@ CXXFLAGS += -std=c++14 \
             -I$(WIND_CC_SYSROOT)/usr/h/public \
             -I./generated \
             -DRTI_VXWORKS -DRTI_CLANG
-
-# Modern C++ 정적 라이브러리들
-RTI_LIBS := $(wildcard $(RTI_VX_LIB_DIR)/*$(RTI_LIB_SUFFIX).a)
 
 # rtiddsgen -language C++11 -d generated hello_world.idl 로 생성되는 파일 이름 기준
 GEN_SRC = \
@@ -74,19 +78,19 @@ $(SRC_DIR)/%.o: $(SRC_DIR)/%.cxx
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 hello_publisher.vxe: $(PUB_OBJS)
-	$(CXX) $(LDFLAGS) -o $@ $(PUB_OBJS) -Wl,--start-group $(RTI_LIBS) -Wl,--end-group
+	$(CXX) $(LDFLAGS) -o $@ $(PUB_OBJS) $(RTI_LIBS)
 
 hello_subscriber.vxe: $(SUB_OBJS)
-	$(CXX) $(LDFLAGS) -o $@ $(SUB_OBJS) -Wl,--start-group $(RTI_LIBS) -Wl,--end-group
+	$(CXX) $(LDFLAGS) -o $@ $(SUB_OBJS) $(RTI_LIBS)
 
 hello.vxe: $(HELLO_OBJS)
-	$(CXX) $(LDFLAGS) -o $@ $(HELLO_OBJS) -Wl,--start-group $(RTI_LIBS) -Wl,--end-group
+	$(CXX) $(LDFLAGS) -o $@ $(HELLO_OBJS) $(RTI_LIBS)
 
 hello_publisher_listener.vxe: $(LISTENER_PUB_OBJS)
-	$(CXX) $(LDFLAGS) -o $@ $(LISTENER_PUB_OBJS) -Wl,--start-group $(RTI_LIBS) -Wl,--end-group
+	$(CXX) $(LDFLAGS) -o $@ $(LISTENER_PUB_OBJS) $(RTI_LIBS)
 
 hello_subscriber_listener.vxe: $(LISTENER_SUB_OBJS)
-	$(CXX) $(LDFLAGS) -o $@ $(LISTENER_SUB_OBJS) -Wl,--start-group $(RTI_LIBS) -Wl,--end-group
+	$(CXX) $(LDFLAGS) -o $@ $(LISTENER_SUB_OBJS) $(RTI_LIBS)
   
 # 최초 1회: IDL -> 타입 코드 생성
 idl:

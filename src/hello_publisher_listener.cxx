@@ -3,13 +3,15 @@
 // VxWorks 23.03 RTP + RTI Connext DDS (Modern C++)
 // HelloWorld publisher with DataWriterListener
 //  - 기본 QoS 사용 (QoS XML 안 씀)
-//  - pointer 기반 listener 등록
+//  - shared_ptr 기반 listener 등록
 
 #include <cstdlib>
 #include <iostream>
 #include <string>
 #include <thread>
 #include <chrono>
+
+#include <memory>
 
 #include <dds/dds.hpp>
 #include <rti/config/Logger.hpp>
@@ -65,8 +67,9 @@ int main(int argc, char* argv[])
         sample_count = std::atoi(argv[2]);
     }
 
-        // RTI 로그 설정 (파일 경로는 타겟 기준)
-    rti::config::Logger::instance().verbosity(rti::config::Verbosity::STATUS_ALL);
+    // RTI 로그 설정 (파일 경로는 타겟 기준)
+    rti::config::Logger::instance().verbosity(
+        rti::config::Verbosity::STATUS_ALL);
     rti::config::Logger::instance().print_format_by_log_level(
         rti::config::PrintFormat::MAXIMAL,
         rti::config::LogLevel::STATUS_ALL);
@@ -87,15 +90,16 @@ int main(int argc, char* argv[])
         Publisher publisher(participant);
         DataWriter<HelloWorldType> writer(publisher, topic);
 
-        // 4) WriterListener 생성 + pointer 기반 등록
-        HelloWorldDataWriterListener writer_listener;
+        // 4) WriterListener 생성 + shared_ptr 기반 등록
+        auto writer_listener =
+            std::make_shared<HelloWorldDataWriterListener>();
 
         dds::core::status::StatusMask mask =
             dds::core::status::StatusMask::publication_matched() |
             dds::core::status::StatusMask::offered_incompatible_qos() |
             dds::core::status::StatusMask::liveliness_lost();
 
-        writer.listener(&writer_listener, mask);
+        writer.set_listener(writer_listener, mask);
 
         // 5) 데이터 송신 (콜백은 RTI 내부 thread에서 호출)
         HelloWorldType data;
